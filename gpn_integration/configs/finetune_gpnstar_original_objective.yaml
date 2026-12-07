@@ -1,0 +1,39 @@
+# E127 (diagnostic, 2026-11-26): E124 base head forgot at step 4,000 (Mendelian -0.049+-0.010). Same setup as E124 (16 conserved windows/step, lr 3e-5, same cosine schedule),
+#   but molecular loss weight 0 (plain GPN-Star fine-tuning). If Mendelian still drops at step 4,000, forgetting comes from fine-tuning itself; else from the molecular loss. host 0,1, stop at step 4,000.
+experiment: E127_starmol_staronly
+star_base: gpn-star-hg38-m447-25m
+seed: 0
+mol:
+  table: ccre_biosample_state_v1
+  n_out: 5332
+  factors: 8
+  points: 64
+  weight: 0.0
+  cage:
+    table: dnase_quant_v1
+    weight: 0.39
+data:
+  star_corpus: M447win_v1
+  ccre_corpus: G1ccre_v1
+  msa_root: $MSA_DIR
+  split: all
+  n_targets: 20
+  mask_prob: 0.15
+  flip_nonconserved: 0.1
+batch_star: 8
+batch_mol: 4
+lr_star: 3.0e-05
+lr_new: 0.0003
+min_lr_frac: 0.1
+weight_decay: 0.01
+warmup_steps: 500
+max_steps: 46000
+grad_clip: 1.0
+grad_ckpt: false
+num_workers: 10
+log_every: 50
+val_every: 1000
+val_split: val
+val_size: 512
+save_every: 1000
+keep_every: 2000

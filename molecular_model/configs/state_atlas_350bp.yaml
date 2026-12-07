@@ -1,0 +1,78 @@
+# E140: arm A + AG Atlas per-site head, 350 bp (no flanks): with A (E133), C (E136), D (E137) forms a window x Atlas 2x2.
+# Atlas settings identical to D (ag_atlas_D4_v1; 3 alt slots x 10 modalities per core position, Huber delta = 1, molecular rows only; weight 0.528 = 0.1956 / 0.3706, same rule as D).
+# max_gpu_tokens 22400 sized for a 24 GB 4090 (as E129); A40 / A6000 can use 44800.
+experiment: E140_ss_A_atlas
+arch: cond
+train_split: all
+corpus: D4_v1
+dedup: D4dedup_v1/D4_v1
+clusters: D4dedup_v1/D4_v1
+aug: null
+p_aug: 0.0
+graph: functional_graph_v2
+edge_files:
+- edges_cis.parquet
+- edges_trans.parquet
+partner_sampling: degree_balanced
+features: ccre_features_d4_v2
+evo: null
+mouse:
+  corpus: D3mouse_v1
+  dedup: D4dedup_v1/D3mouse_v1
+  clusters: D4dedup_v1/D3mouse_v1
+  graph: functional_graph_mm10_v2
+  edge_files:
+  - edges_trans.parquet
+  features: ccre_features_mm10_v2
+  weight: 1.0
+orthologs:
+  store: orth447_D4_v1
+  min_cov: 0.8
+  weight: 0.4
+distill: null
+mol:
+  table: ccre_biosample_state_v1
+  weight: 1.0
+  frac: 0.5
+  points: 64
+  tf:
+    table: tf_remap2022_v1
+    weight: 2.07
+  atlas:
+    table: ag_atlas_D4_v1
+    weight: 0.528
+    delta: 1.0
+k_partners: 0
+p_single: 0.1
+tokens_per_step: 358400
+tokens_per_epoch: 592080300
+seed: 0
+max_gpu_tokens: 22400
+model:
+  d_model: 768
+  n_layers: 8
+  n_heads: 8
+  d_ff: 3072
+  dropout: 0.1
+  rope_theta: 10000.0
+  d_group: 64
+  d_cond: 256
+  p_cond_drop: 0.1
+  n_species: 3
+  mol_out: 6295
+  mol_factors: 8
+  atlas_out: 30
+lr: 0.0001
+weight_decay: 1.0e-06
+warmup_steps: 0
+grad_clip: 0
+epochs: 142
+mask_prob: 0.15
+min_stretch: 30
+val_size: 4000
+num_workers: 12
+compile: true
+log_every: 50
+keep_every: 1
+quick_eval: []
+quick_eval_every: 5

@@ -1,0 +1,34 @@
+# E124 (G2, 2026-11-24): deep fusion = GPN-Star backbone + molecular head on the human row (glm.model.starmol / glm.train.starmol_ft).
+#   User 11-24: align the evolution term directly with GPN-Star (take the best variant on our benchmarks: M447; 25m ≈ 85m ≈ 200m, E102), then add the molecular term.
+#   star sub-batch: original GPN-Star objective (conserved windows M447win_v1), as the anchor of the evolution term; mol sub-batch: cCRE windows (G1ccre_v1) with only molecular loss, no MLM (G1a lesson).
+#   Molecular targets = same set as E123: ENCODE per-biosample binary states (factor likelihood) + quantitative DNase of the 48 panel biosamples (dnase_quant_v1, 0.5·MSE × 0.39).
+#   Control (pre-registered): late fusion = original GPN-Star-M447-25m + E123 single-sequence molecular head (same rule U1); see the AGENT.md decision log 2026-11-24 (evening) for the judgment.
+experiment: E124_starmol_g2
+star_base: gpn-star-hg38-m447-25m
+seed: 0
+mol: {table: ccre_biosample_state_v1, n_out: 5332, factors: 8, points: 64, weight: 1.0, cage: {table: dnase_quant_v1, weight: 0.39}}
+data:
+  star_corpus: M447win_v1
+  ccre_corpus: G1ccre_v1
+  msa_root: $MSA_DIR          # 447-way zarr extracted locally on the training machine (already on host / host)
+  split: all
+  n_targets: 20
+  mask_prob: 0.15
+  flip_nonconserved: 0.1
+batch_star: 4                     # per GPU; with 4 GPUs 16 star windows (20 target rows) + 256 cCRE windows (1 target row) per step
+batch_mol: 64
+lr_star: 3.0e-5                   # same as E111 v1
+lr_new: 3.0e-4                    # molecular head
+min_lr_frac: 0.1
+weight_decay: 0.01
+warmup_steps: 500
+max_steps: 46000                  # ≈ 5 passes over the cCRE corpus (2,348,854 / 256 ≈ 9,175 steps per pass); stop early at pre-registered checkpoints
+grad_clip: 1.0
+grad_ckpt: false
+num_workers: 10
+log_every: 50
+val_every: 1000
+val_split: val
+val_size: 512
+save_every: 1000
+keep_every: 2000

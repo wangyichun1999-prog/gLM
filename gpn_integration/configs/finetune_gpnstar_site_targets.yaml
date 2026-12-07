@@ -1,0 +1,49 @@
+# E126 (G2 + per-site molecular targets + long context, 2026-11-25 user approved "launch new experiment"):
+#   backbone = GPN-Star-M447-25m (same as E124). Human rows in the mol sub-batch are extended to 1,024 bp, only the central 256 bp carries the 447-way MSA (clade tokens at both flanks = pooling of all-gap columns),
+#   molecular information sees longer context, conservation only in the middle (user 11-25). Element-level targets same as E124 (ENCODE binary + dnase_quant_v1);
+#   new per-site head (sees only the central 256 bp): 16 bins of 16 bp x DNase signal of 48 biosamples + per-base footprint occupancy (site_dnase_fp_v1, measured data, used only as targets),
+#   bins / bases containing benchmark sites are excluded from the loss; cCRE windows are shifted by integer multiples of 16 bp (0-96), 48 for validation / scoring.
+#   Per-site loss weights follow the "same starting loss" rule: binary-part baseline NLL 0.1956 / (0.5 * target variance). Control = E124 (paired at the same number of steps).
+experiment: E126_starmol_site_ctx
+star_base: gpn-star-hg38-m447-25m
+seed: 0
+mol:
+  table: ccre_biosample_state_v1
+  n_out: 5332
+  factors: 8
+  points: 64
+  weight: 1.0
+  cage:
+    table: dnase_quant_v1
+    weight: 0.39
+  site:
+    table: site_dnase_fp_v1
+    n_dnase: 48
+    w_dnase: 0.366
+    w_fp: 1.195
+data:
+  star_corpus: M447win_v1
+  ccre_corpus: G1ccre_v1
+  msa_root: $MSA_DIR
+  split: all
+  n_targets: 20
+  mask_prob: 0.15
+  flip_nonconserved: 0.1
+  ctx: 1024
+batch_star: 8   # host 2 GPUs: 16 conserved windows per step, same as E124 (4 GPUs x 4)
+batch_mol: 64
+lr_star: 1.0e-05  # changed before launch (early 11-26, E124 step 4,000 base head Mendelian -0.049+-0.010, criterion 1 failed): lower backbone learning rate to reduce forgetting
+lr_new: 0.0003
+min_lr_frac: 0.1
+weight_decay: 0.01
+warmup_steps: 500
+max_steps: 46000
+grad_clip: 1.0
+grad_ckpt: true                   # E126: with 1,024 bp context activations are about 4x those of E124; use gradient checkpointing to keep 64 cCRE windows per step
+num_workers: 10
+log_every: 50
+val_every: 1000
+val_split: val
+val_size: 512
+save_every: 1000
+keep_every: 2000
